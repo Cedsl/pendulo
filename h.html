@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    
+</body>
+</html><html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pêndulo em Loop — Estudo Experimental | IFMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-void: #050302;
+            --bg-matte: rgba(12, 8, 6, 0.76);
+            --bg-matte-strong: rgba(14, 9, 7, 0.88);
+            --border-hairline: rgba(255, 255, 255, 0.09);
+            --border-copper: rgba(249, 115, 22, 0.36);
+            --text-primary: #FAF7F5;
+            --text-secondary: #C4B7AE;
+            --text-tertiary: #857870;
+            --orange-core: #F97316;
+            --orange-glow: #FB923C;
+            --amber-warm: #F59E0B;
+            --copper-deep: #9A3412;
+            --status-ok: #10B981;
+            --status-err: #EF4444;
+            --font-hero: 'Syne', sans-serif;
+            --font-display: 'Plus Jakarta Sans', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background-color: var(--bg-void);
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            font-size: 15px;
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Canvas de Ondas 3D Laranja e Preto Animadas */
+        #bgWaveCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            pointer-events: none;
+            display: block;
+        }
+
+        /* Película de Vinheta Escura para Legibilidade */
+        .bg-dark-tint {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 50% 30%, rgba(5, 3, 2, 0.15) 0%, rgba(4, 2, 2, 0.72) 100%),
+                linear-gradient(180deg, rgba(5, 3, 2, 0.25) 0%, rgba(5, 3, 2, 0.55) 60%, rgba(4, 2, 2, 0.85) 100%);
+        }
+
+        /* Cabeçalho Superior */
+        header.topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(6, 4, 3, 0.82);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .topbar-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-mark {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .brand-pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--orange-core);
+            box-shadow: 0 0 12px var(--orange-core);
+            animation: warmPulse 2.4s infinite cubic-bezier(0.4, 0, 0.6, 1);
+        }
+
+        @keyframes warmPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.82); }
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 32px;
+        }
+
+        .nav-menu a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .nav-menu a:hover {
+            color: var(--orange-glow);
+        }
+
+        @media (max-width: 768px) {
+            .nav-menu { display: none; }
+            .topbar-inner { padding: 0 20px; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 0 20px; }
+        }
+
+        /* Hero Section Editorial */
+        .hero-section {
+            padding: 88px 0 68px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--orange-glow);
+            margin-bottom: 24px;
+        }
+
+        .eyebrow-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--orange-core);
+            box-shadow: 0 0 10px var(--orange-core);
+            animation: warmPulse 2s infinite ease-in-out;
+        }
+
+        .hero-title-block {
+            margin-bottom: 44px;
+        }
+
+        .hero-title {
+            font-family: var(--font-hero);
+            font-size: clamp(2.8rem, 7.2vw, 5.6rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 0.98;
+            text-transform: uppercase;
+            background: linear-gradient(110deg, #f3e1cc 0%, #ec5683 35%, #fcd708 70%, #ffdcdc 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: titleBreath 3.6s infinite ease-in-out, shimmerWarm 9s linear infinite;
+        }
+
+        @keyframes titleBreath {
+            0%, 100% {
+                filter: drop-shadow(0 8px 28px rgba(249, 115, 22, 0.25));
+                opacity: 0.96;
+            }
+            50% {
+                filter: drop-shadow(0 12px 42px rgba(249, 115, 22, 0.5));
+                opacity: 1;
+            }
+        }
+
+        @keyframes shimmerWarm {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .hero-subtitle-bar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .hero-line {
+            width: 48px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--orange-core), transparent);
+        }
+
+        .hero-subtitle {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .hero-lead-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 48px;
+            align-items: start;
+        }
+        
+
+        @media (max-width: 900px) {
+            .hero-lead-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+        }
+
+        .hero-abstract {
+            font-size: 17px;
+            line-height: 1.75;
+            color: #EDE5DE;
+            font-weight: 400;
+        }
+
+        /* Ficha Técnica Acadêmica */
+        .meta-table {
+            background: var(--bg-matte);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            padding: 8px 22px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-hairline);
+            gap: 16px;
+        }
+
+        .meta-row:last-child {
+            border-bottom: none;
+        }
+
+        .meta-key {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--orange-glow);
+            flex-shrink: 0;
+        }
+
+        .meta-val {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        /* Faixa de Indicadores Experimentais */
+        .metrics-band {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: var(--bg-matte);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        @media (max-width: 820px) {
+            .metrics-band {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .metric-cell {
+            padding: 32px 24px;
+            border-right: 1px solid var(--border-hairline);
+        }
+
+        .metric-cell:last-child {
+            border-right: none;
+        }
+
+        @media (max-width: 820px) {
+            .metric-cell:nth-child(2n) { border-right: none; }
+            .metric-cell:nth-child(1), .metric-cell:nth-child(2) {
+                border-bottom: 1px solid var(--border-hairline);
+            }
+        }
+
+        .metric-label {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-tertiary);
+            margin-bottom: 8px;
+        }
+
+        .metric-val {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #FAF7F5, #FDBA74);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metric-sub {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Estrutura de Seções */
+        section.doc-section {
+            padding: 76px 0;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        section.doc-section:last-of-type {
+            border-bottom: none;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+            margin-bottom: 36px;
+        }
+
+        .section-num {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--orange-glow);
+            letter-spacing: 0.1em;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        /* Seção 01: Fundamentação e Equação */
+        .theory-intro-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .theory-intro-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .prose p {
+            color: #E5DDD6;
+            margin-bottom: 18px;
+            font-size: 15.5px;
+        }
+
+        .prose strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .equation-card {
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-copper);
+            border-radius: 14px;
+            padding: 32px;
+        }
+
+        .eq-header {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--orange-glow);
+            margin-bottom: 20px;
+        }
+
+        .eq-box {
+            font-family: var(--font-mono);
+            font-size: 21px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: rgba(5, 3, 2, 0.85);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 24px;
+            letter-spacing: 0.02em;
+        }
+
+        .eq-legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 20px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .eq-legend span {
+            font-family: var(--font-mono);
+            color: var(--orange-glow);
+            font-weight: 600;
+            margin-right: 6px;
+        }
+
+        /* Seção 02: Simulador Laboratorial */
+        .lab-grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 28px;
+            align-items: stretch;
+        }
+
+        @media (max-width: 920px) {
+            .lab-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .viewport-frame {
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #simCanvas {
+            width: 100%;
+            height: 360px;
+            border-radius: 8px;
+            background: radial-gradient(circle at 50% 35%, #160E09 0%, #050302 100%);
+        }
+
+        .inspector-panel {
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 22px;
+        }
+
+        .slider-item label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .slider-item label strong {
+            font-family: var(--font-mono);
+            color: var(--orange-glow);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #FDBA74, #EA580C);
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(249, 115, 22, 0.65);
+        }
+
+        .readout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(5, 3, 2, 0.8);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+        }
+
+        .readout-label {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            text-transform: uppercase;
+            color: var(--text-tertiary);
+            margin-bottom: 4px;
+        }
+
+        .readout-value {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .badge-state {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .state-locked {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34D399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .state-failed {
+            background: rgba(239, 68, 68, 0.14);
+            color: #F87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .action-group {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .btn-accent {
+            background: linear-gradient(95deg, #F97316, #C2410C);
+            color: #FFFFFF;
+        }
+
+        .btn-accent:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 8px 24px -6px rgba(249, 115, 22, 0.55);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: var(--border-hairline);
+            color: var(--text-secondary);
+        }
+
+        .btn-ghost:hover {
+            border-color: rgba(255, 255, 255, 0.22);
+            color: var(--text-primary);
+        }
+
+        /* Seção 03: Dados Experimentais & Gráficos */
+        .segmented-tabs {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 4px;
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            margin-bottom: 32px;
+        }
+
+        .seg-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 9px 16px;
+            border-radius: 7px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .seg-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .seg-btn.active {
+            background: rgba(249, 115, 22, 0.22);
+            color: #FFF7ED;
+            box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.45);
+        }
+
+        .stage-view {
+            display: none;
+        }
+
+        .stage-view.active {
+            display: block;
+            animation: subtleFade 0.28s ease;
+        }
+
+        @keyframes subtleFade {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .data-split {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        .data-split.full {
+            grid-template-columns: 1fr;
+        }
+
+        @media (max-width: 940px) {
+            .data-split {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stage-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .spec-strip {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            color: var(--orange-glow);
+            padding: 8px 12px;
+            background: rgba(249, 115, 22, 0.1);
+            border-left: 2px solid var(--orange-core);
+            margin-bottom: 16px;
+        }
+
+        .stage-note {
+            font-size: 14.5px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid var(--border-hairline);
+            border-radius: 10px;
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+        }
+
+        th, td {
+            padding: 11px 12px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        th {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-tertiary);
+            background: rgba(5, 3, 2, 0.85);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover td {
+            background: rgba(249, 115, 22, 0.05);
+        }
+
+        tr.row-summary td {
+            background: rgba(249, 115, 22, 0.16);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        tr.row-fail td {
+            background: rgba(239, 68, 68, 0.14);
+            color: #FCA5A5;
+        }
+
+        .chart-panel {
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 24px;
+        }
+
+        .chart-heading {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .chart-canvas-wrap {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Nota de Dispersão */
+        .dispersion-note {
+            margin-top: 36px;
+            padding: 22px 26px;
+            border-radius: 12px;
+            background: var(--bg-matte-strong);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            border-left: 3px solid var(--orange-core);
+        }
+
+        .dispersion-note h4 {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .dispersion-note p {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Seção 04: Matriz Comparativa Teórica */
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid var(--border-hairline);
+            border-left: 1px solid var(--border-hairline);
+            background: var(--bg-matte);
+            backdrop-filter: blur(14px);
+        }
+
+        @media (max-width: 900px) {
+            .matrix-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 600px) {
+            .matrix-grid { grid-template-columns: 1fr; }
+        }
+
+        .matrix-item {
+            padding: 28px;
+            border-right: 1px solid var(--border-hairline);
+            border-bottom: 1px solid var(--border-hairline);
+            transition: background 0.2s ease;
+        }
+
+        .matrix-item:hover {
+            background: rgba(249, 115, 22, 0.06);
+        }
+
+        .matrix-code {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--orange-glow);
+            margin-bottom: 10px;
+        }
+
+        .matrix-item p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .tag-verified {
+            display: inline-block;
+            margin-top: 14px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: #FDBA74;
+            letter-spacing: 0.04em;
+        }
+
+        /* Seção 05: Conclusão */
+        .conclusion-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        @media (max-width: 820px) {
+            .conclusion-layout { grid-template-columns: 1fr; gap: 20px; }
+        }
+
+        .conclusion-lead {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--text-primary);
+        }
+
+        .conclusion-text {
+            font-size: 15.5px;
+            color: #E5DDD6;
+            line-height: 1.75;
+        }
+
+        /* Rodapé Editorial */
+        footer.doc-footer {
+            border-top: 1px solid var(--border-hairline);
+            padding: 40px 0 56px;
+            background: rgba(4, 2, 2, 0.94);
+            backdrop-filter: blur(16px);
+        }
+
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 24px;
+            font-size: 13px;
+            color: var(--text-tertiary);
+        }
+
+        .footer-inner strong {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fundo 3D Laranja/Preto Animado (Renderizado localmente sem bloqueio de servidor) -->
+    <canvas id="bgWaveCanvas" aria-hidden="true"></canvas>
+    <div class="bg-dark-tint" aria-hidden="true"></div>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand-mark">
+                <span class="brand-pulse"></span>
+                <span>IFMS • Mecânica Experimental</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#fundamentacao">Fundamentação</a>
+                <a href="#simulador">Simulador</a>
+                <a href="#dados">Dados & Gráficos</a>
+                <a href="#modelo">Modelo Teórico</a>
+                <a href="#conclusao">Conclusão</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                <span>Relatório Científico • Dinâmica de Capstan</span>
+            </div>
+
+            <div class="hero-title-block">
+                <h1 class="hero-title">Pêndulo<br>em Loop</h1>
+                <div class="hero-subtitle-bar">
+                    <span class="hero-line"></span>
+                    <span class="hero-subtitle">Looping Pendulum • Acoplamento Inercial &amp; Atrito Exponencial</span>
+                </div>
+            </div>
+
+            <div class="hero-lead-grid">
+                <p class="hero-abstract">
+                    Investigação experimental da dinâmica de duas massas desiguais conectadas por um fio flexível sobre uma haste cilíndrica horizontal fixa. O estudo demonstra como a conversão de energia potencial em movimento angular promove o enrolamento em espiral do fio, amplificando o atrito estático segundo a equação de Euler-Eytelwein e interrompendo abruptamente a queda da carga pesada.
+                </p>
+
+                <div class="meta-table">
+                    <div class="meta-row">
+                        <span class="meta-key">Alunos</span>
+                        <span class="meta-val">Hadassa Dhovanna Oliveira Adono<br>Carlos Eduardo da Silva Lucas <br>Gustavo Souza Rodrigues </br></span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-key">Orientação</span>
+                        <span class="meta-val">Prof. Ronivan</span>
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-key">Instituição</span>
+                        <span class="meta-val">IFMS — Instituto Federal de Mato Grosso do Sul</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Indicadores Quantitativos -->
+        <div class="metrics-band">
+            <div class="metric-cell">
+                <div class="metric-label">Atrito Estático (μ)</div>
+                <div class="metric-val">0,14626</div>
+                <div class="metric-sub">Fio de lã / Haste metálica</div>
+            </div>
+            <div class="metric-cell">
+                <div class="metric-label">Razão Máxima (M/m)</div>
+                <div class="metric-val">11,71×</div>
+                <div class="metric-sub">Travamento em Δh = 49,0 cm</div>
+            </div>
+            <div class="metric-cell">
+                <div class="metric-label">Limiar de Falha (θ₀)</div>
+                <div class="metric-val">-40°</div>
+                <div class="metric-sub">Enrolamento insuficiente</div>
+            </div>
+            <div class="metric-cell">
+                <div class="metric-label">Comprimento Base (L)</div>
+                <div class="metric-val">65,0 cm</div>
+                <div class="metric-sub">Configuração padrão</div>
+            </div>
+        </div>
+
+        <!-- 01. Fundamentação Física -->
+        <section id="fundamentacao" class="doc-section">
+            <div class="section-head">
+                <span class="section-num">01</span>
+                <h2>Fundamentação Física e Equação de Capstan</h2>
+            </div>
+
+            <div class="theory-intro-grid">
+                <div class="prose">
+                    <p>
+                        O sistema consiste em uma massa pesada (<strong>M</strong>) e uma massa leve (<strong>m</strong>) unidas por um fio flexível apoiado sobre uma haste cilíndrica fixa de raio <strong>R</strong>. Quando liberada a partir de um ângulo inicial <strong>θ₀</strong>, a massa leve acelera sob ação da gravidade e da tração do fio, descrevendo uma trajetória em espiral ao redor do cilindro.
+                    </p>
+                    <p>
+                        À medida que o fio se enrola na haste, o raio efetivo de oscilação diminui, elevando a velocidade angular da massa leve e aumentando o ângulo total de contato <strong>β</strong>. Esse crescimento acoplado produz uma amplificação exponencial da força de atrito capaz de deter a queda da massa pesada antes que atinja o solo.
+                    </p>
+                </div>
+
+                <div class="equation-card">
+                    <div class="eq-header">Relação Crítica de Euler-Eytelwein</div>
+                    <div class="eq-box">M / m = e<sup>μβ</sup> &nbsp;⇒&nbsp; ln(M / m) = μβ</div>
+                    <div class="eq-legend">
+                        <div><span>M</span>Massa pesada (carga)</div>
+                        <div><span>m</span>Massa leve (contrapeso)</div>
+                        <div><span>μ</span>Coeficiente de atrito</div>
+                        <div><span>β</span>Ângulo de contato (rad)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 02. Simulador Interativo -->
+        <section id="simulador" class="doc-section">
+            <div class="section-head">
+                <span class="section-num">02</span>
+                <h2>Simulador Dinâmico do Sistema</h2>
+            </div>
+
+            <div class="lab-grid">
+                <div class="viewport-frame">
+                    <canvas id="simCanvas" width="640" height="360"></canvas>
+                </div>
+
+                <div class="inspector-panel">
+                    <div class="slider-item">
+                        <label>Razão de Massas (M / m) <strong id="valRatio">8,0×</strong></label>
+                        <input type="range" id="ctrlRatio" min="3.5" max="12" step="0.5" value="8.0">
+                    </div>
+
+                    <div class="slider-item">
+                        <label>Ângulo Inicial (θ₀) <strong id="valAngle">0°</strong></label>
+                        <input type="range" id="ctrlAngle" min="-40" max="90" step="10" value="0">
+                    </div>
+
+                    <div class="slider-item">
+                        <label>Raio da Haste (R) <strong id="valRadius">10,0 mm</strong></label>
+                        <input type="range" id="ctrlRadius" min="5.6" max="25.5" step="0.5" value="10.0">
+                    </div>
+
+                    <div class="readout-grid">
+                        <div>
+                            <div class="readout-label">Deslocamento Δh</div>
+                            <div class="readout-value" id="telDrop">44,8 cm</div>
+                        </div>
+                        <div>
+                            <div class="readout-label">Enrolamento</div>
+                            <div class="readout-value" id="telTurns">2,3 voltas</div>
+                        </div>
+                        <div style="grid-column: span 2; margin-top: 4px;">
+                            <span id="telStatus" class="badge-state state-locked">QUEDA EVITADA • TRAVAMENTO SÚBITO</span>
+                        </div>
+                    </div>
+
+                    <div class="action-group">
+                        <button class="btn btn-accent" id="btnStart">Executar Ensaio</button>
+                        <button class="btn btn-ghost" id="btnReset">Redefinir</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03. Resultados e Discussão -->
+        <section id="dados" class="doc-section">
+            <div class="section-head">
+                <span class="section-num">03</span>
+                <h2>Resultados Experimentais e Análise Gráfica</h2>
+            </div>
+
+            <div class="segmented-tabs" role="tablist">
+                <button class="seg-btn active" data-tab="etapa0">Etapa 0 • Atrito (μ)</button>
+                <button class="seg-btn" data-tab="etapa1">Etapa 1 • Razão (M/m)</button>
+                <button class="seg-btn" data-tab="etapa2">Etapa 2 • Ângulo (θ₀)</button>
+                <button class="seg-btn" data-tab="etapa3">Etapa 3 • Raio (R)</button>
+                <button class="seg-btn" data-tab="etapa4">Etapa 4 • Materiais</button>
+            </div>
+
+            <!-- Etapa 0 -->
+            <div class="stage-view active" id="etapa0">
+                <div class="data-split full">
+                    <div>
+                        <h3 class="stage-title">2.1 Determinação do Coeficiente de Atrito Estático (μ)</h3>
+                        <p class="stage-note">
+                            Três ensaios preliminares realizados com o par <strong>Fio de lã / Haste de metal</strong> estabeleceram o coeficiente médio de atrito estático de <strong>μ = 0,14626</strong>, adotado como referência fixa nas etapas seguintes.
+                        </p>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Ensaio</th>
+                                        <th>Par de Materiais</th>
+                                        <th>m (g)</th>
+                                        <th>M1 máx (g)</th>
+                                        <th>Razão (M/m)</th>
+                                        <th>Atrito (μ)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1</td><td>Fio de lã / Haste de metal</td><td>116,8</td><td>287,7</td><td>1,79375</td><td>0,1860</td></tr>
+                                    <tr><td>2</td><td>Fio de lã / Haste de metal</td><td>36,6</td><td>56,9</td><td>1,55464</td><td>0,1400</td></tr>
+                                    <tr><td>3</td><td>Fio de lã / Haste de metal</td><td>100,8</td><td>143,7</td><td>1,42560</td><td>0,1128</td></tr>
+                                    <tr class="row-summary">
+                                        <td colspan="5" style="text-align:right;">Média Geral (μ):</td>
+                                        <td>0,14626</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Etapa 1 -->
+            <div class="stage-view" id="etapa1">
+                <div class="data-split">
+                    <div>
+                        <h3 class="stage-title">2.2 Dependência com a Razão de Massas (M/m)</h3>
+                        <div class="spec-strip">m = 16,2 g &nbsp;|&nbsp; L = 65 cm &nbsp;|&nbsp; R = 5,6 mm &nbsp;|&nbsp; θ₀ = 90°</div>
+                        <p class="stage-note">
+                            O incremento gradual de <strong>M</strong> eleva a tração no fio e exige maior número de voltas da massa leve ao redor da haste, aumentando o deslocamento Δh até o travamento súbito.
+                        </p>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>M/m</th>
+                                        <th>M1</th>
+                                        <th>M2</th>
+                                        <th>M3</th>
+                                        <th>Δh Médio</th>
+                                        <th>Disp.</th>
+                                        <th>Evitada</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1</td><td>3,96</td><td>33,5</td><td>32,3</td><td>33,5</td><td><strong>33,10</strong></td><td>1,2</td><td>Sim</td></tr>
+                                    <tr><td>2</td><td>4,96</td><td>38,0</td><td>38,5</td><td>38,0</td><td><strong>38,16</strong></td><td>0,5</td><td>Sim</td></tr>
+                                    <tr><td>3</td><td>5,91</td><td>39,5</td><td>39,5</td><td>39,0</td><td><strong>39,33</strong></td><td>0,5</td><td>Sim</td></tr>
+                                    <tr><td>4</td><td>6,88</td><td>42,5</td><td>42,5</td><td>42,5</td><td><strong>42,37</strong></td><td>0,0</td><td>Sim</td></tr>
+                                    <tr><td>5</td><td>7,92</td><td>45,0</td><td>44,5</td><td>44,5</td><td><strong>44,83</strong></td><td>0,5</td><td>Sim</td></tr>
+                                    <tr><td>6</td><td>8,85</td><td>45,8</td><td>45,5</td><td>45,5</td><td><strong>45,43</strong></td><td>0,8</td><td>Sim</td></tr>
+                                    <tr><td>7</td><td>9,78</td><td>47,0</td><td>47,0</td><td>47,0</td><td><strong>47,00</strong></td><td>0,0</td><td>Sim</td></tr>
+                                    <tr><td>8</td><td>10,82</td><td>48,5</td><td>48,0</td><td>48,0</td><td><strong>48,46</strong></td><td>0,5</td><td>Sim</td></tr>
+                                    <tr><td>9</td><td>11,71</td><td>49,0</td><td>49,0</td><td>49,0</td><td><strong>49,00</strong></td><td>0,0</td><td>Sim</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="chart-panel">
+                        <div class="chart-heading">Gráfico 1 — Deslocamento Médio Δh (cm) vs. Razão M/m</div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="grafico1"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Etapa 2 -->
+            <div class="stage-view" id="etapa2">
+                <div class="data-split">
+                    <div>
+                        <h3 class="stage-title">2.3 Dependência com o Ângulo Inicial (θ₀)</h3>
+                        <div class="spec-strip">m = 16,2 g &nbsp;|&nbsp; M = 130 g (M/m = 8,02) &nbsp;|&nbsp; L = 65 cm &nbsp;|&nbsp; R = 5,6 mm</div>
+                        <p class="stage-note">
+                            Entre -20° e 40°, o sistema reteve a carga. Em <strong>θ₀ = -40°</strong>, a energia potencial inicial da massa leve mostrou-se insuficiente para enrolar o fio antes da queda livre.
+                        </p>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>θ₀</th>
+                                        <th>M1</th>
+                                        <th>M2</th>
+                                        <th>M3</th>
+                                        <th>Δh Médio</th>
+                                        <th>Evitada</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1</td><td>0°</td><td>46,0</td><td>45,5</td><td>45,5</td><td><strong>45,67</strong></td><td>Sim</td></tr>
+                                    <tr><td>2</td><td>20°</td><td>46,5</td><td>46,5</td><td>47,0</td><td><strong>46,67</strong></td><td>Sim</td></tr>
+                                    <tr><td>3</td><td>-20°</td><td>45,0</td><td>45,0</td><td>45,0</td><td><strong>45,00</strong></td><td>Sim</td></tr>
+                                    <tr><td>4</td><td>40°</td><td>44,5</td><td>44,5</td><td>44,5</td><td><strong>44,50</strong></td><td>Sim</td></tr>
+                                    <tr class="row-fail"><td>5</td><td>-40°</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Não</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="chart-panel">
+                        <div class="chart-heading">Gráfico 2 — Deslocamento Médio Δh (cm) vs. Ângulo θ₀</div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="grafico2"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Etapa 3 -->
+            <div class="stage-view" id="etapa3">
+                <div class="data-split">
+                    <div>
+                        <h3 class="stage-title">2.4 Dependência com o Raio da Haste (R)</h3>
+                        <div class="spec-strip">m = 29,02 g &nbsp;|&nbsp; M = 85,67 g (M/m = 1,728) &nbsp;|&nbsp; L = 65 cm &nbsp;|&nbsp; θ₀ = 90°</div>
+                        <p class="stage-note">
+                            Cilindros de maior raio promovem o acúmulo mais rápido do ângulo de contato <strong>β</strong> por revolução, antecipando o travamento da carga pesada.
+                        </p>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Raio R (mm)</th>
+                                        <th>M1</th>
+                                        <th>M2</th>
+                                        <th>M3</th>
+                                        <th>Δh Médio</th>
+                                        <th>Evitada</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1</td><td>25,50</td><td>33,0</td><td>33,0</td><td>33,0</td><td><strong>33,00</strong></td><td>Sim</td></tr>
+                                    <tr><td>2</td><td>20,00</td><td>33,5</td><td>33,5</td><td>34,0</td><td><strong>33,67</strong></td><td>Sim</td></tr>
+                                    <tr><td>3</td><td>12,65</td><td>36,5</td><td>36,5</td><td>36,5</td><td><strong>36,50</strong></td><td>Sim</td></tr>
+                                    <tr><td>4</td><td>10,00</td><td>37,5</td><td>37,0</td><td>37,5</td><td><strong>37,33</strong></td><td>Sim</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="chart-panel">
+                        <div class="chart-heading">Gráfico 3 — Deslocamento Médio Δh (cm) vs. Raio R (mm)</div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="grafico3"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Etapa 4 -->
+            <div class="stage-view" id="etapa4">
+                <div class="data-split">
+                    <div>
+                        <h3 class="stage-title">2.5 Influência do Material do Fio (Haste Fixa)</h3>
+                        <div class="spec-strip">Haste Padrão &nbsp;|&nbsp; μ = 0,1838 constante nos três ensaios</div>
+                        <p class="stage-note">
+                            Com o coeficiente de atrito invariante entre os três fios ensaiados sobre a mesma haste, o deslocamento Δh apresentou variação mínima.
+                        </p>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Par de Materiais</th>
+                                        <th>μ</th>
+                                        <th>M1</th>
+                                        <th>M2</th>
+                                        <th>M3</th>
+                                        <th>Δh Médio</th>
+                                        <th>Evitada</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1</td><td>Fio 1 / Haste Padrão</td><td>0,1838</td><td>38,5</td><td>38,5</td><td>39,0</td><td><strong>38,67</strong></td><td>Sim</td></tr>
+                                    <tr><td>2</td><td>Fio 2 / Haste Padrão</td><td>0,1838</td><td>40,0</td><td>40,0</td><td>40,0</td><td><strong>40,00</strong></td><td>Sim</td></tr>
+                                    <tr><td>3</td><td>Fio 3 / Haste Padrão</td><td>0,1838</td><td>38,0</td><td>37,5</td><td>38,5</td><td><strong>38,00</strong></td><td>Sim</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="chart-panel">
+                        <div class="chart-heading">Gráfico 4 — Deslocamento Médio Δh (cm) por Tipo de Fio</div>
+                        <div class="chart-canvas-wrap">
+                            <canvas id="grafico4"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dispersion-note">
+                <h4>2.6 Análise de Dispersão e Repetibilidade</h4>
+                <p>
+                    As variações observadas entre repetições decorrem de microescorregamentos na interface fio-cilindro, fazendo com que a massa pesada desacelere suavemente em vez de sofrer parada instantânea. Isso evidencia a sensibilidade da transição entre atrito estático e cinético às condições de liberação manual e vibração estrutural.
+                </p>
+            </div>
+        </section>
+
+        <!-- 04. Comparação com o Modelo Teórico -->
+        <section id="modelo" class="doc-section">
+            <div class="section-head">
+                <span class="section-num">04</span>
+                <h2>Validação com o Modelo Físico-Teórico</h2>
+            </div>
+
+            <div class="matrix-grid">
+                <div class="matrix-item">
+                    <div class="matrix-code">(a) Δh vs. Razão M/m</div>
+                    <p>Curva crescente assintótica: cargas maiores demandam maior ângulo de enrolamento para atingir o limiar de retenção.</p>
+                    <span class="tag-verified">Confirmado • Etapa 1</span>
+                </div>
+                <div class="matrix-item">
+                    <div class="matrix-code">(b) Δh vs. Comprimento L</div>
+                    <p>Relação linear decrescente: maior comprimento eleva a energia potencial inicial da massa leve, antecipando a frenagem.</p>
+                </div>
+                <div class="matrix-item">
+                    <div class="matrix-code">(c) Δh vs. Ângulo θ₀</div>
+                    <p>Parábola teórica com máximo em 0°. Experimentalmente suavizada por atrito cinético entre -20° e 40°, com falha em -40°.</p>
+                    <span class="tag-verified">Avaliado • Etapa 2</span>
+                </div>
+                <div class="matrix-item">
+                    <div class="matrix-code">(d) Δh vs. Raio R</div>
+                    <p>Reta decrescente: hastes de maior diâmetro ampliam o arco de contato por volta, reduzindo o deslocamento de queda.</p>
+                    <span class="tag-verified">Confirmado • Etapa 3</span>
+                </div>
+                <div class="matrix-item">
+                    <div class="matrix-code">(e) Δh vs. Massa Leve m</div>
+                    <p>Curva decrescente: o aumento de m eleva o momento angular e a tensão necessária para o travamento rápido.</p>
+                </div>
+                <div class="matrix-item">
+                    <div class="matrix-code">(f) Δh vs. Ângulo β</div>
+                    <p>O pré-enrolamento inicial estabelece atrito imediato desde o instante de soltura, reduzindo Δh.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 05. Conclusão -->
+        <section id="conclusao" class="doc-section">
+            <div class="section-head">
+                <span class="section-num">05</span>
+                <h2>Síntese e Conclusão</h2>
+            </div>
+
+            <div class="conclusion-layout">
+                <div class="conclusion-lead">
+                    A dinâmica do pêndulo em loop confirma a validade experimental da Equação de Capstan em regime transiente.
+                </div>
+                <p class="conclusion-text">
+                    O deslocamento da carga pesada (Δh) mostrou-se fortemente governado pela razão de massas (<strong>M/m</strong>) e pelo raio da haste (<strong>R</strong>). Cargas elevadas exigem maior número de revoluções da massa leve para atingir o travamento, enquanto hastes de maior raio antecipam a retenção. Ângulos iniciais acentuadamente negativos (<strong>-40°</strong>) comprometem o ganho cinético inicial e impedem o enrolamento a tempo, confirmando as previsões do modelo físico.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="doc-footer">
+        <div class="container footer-inner">
+            <div>
+                <strong>IFMS — Instituto Federal de Mato Grosso do Sul</strong><br>
+                Laboratório de Física • Relatório Experimental
+            </div>
+            <div style="text-align: right;">
+                <strong>Hadassa Dhovanna Oliveira Adono</strong> , <strong>Carlos Eduardo da Silva Lucas</strong> &amp;<strong> Gustavo Souza Rodrigues</strong><br>
+                Orientador: <strong>Prof. Ronivan</strong>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. FUNDO 3D ANIMADO DE ONDAS LARANJA/PRETO
+        // ==========================================
+        const bgCanvas = document.getElementById('bgWaveCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let bgWidth, bgHeight;
+
+        function resizeBgCanvas() {
+            bgWidth = bgCanvas.width = window.innerWidth;
+            bgHeight = bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeBgCanvas);
+        resizeBgCanvas();
+
+        let waveTime = 0;
+
+        function draw3DWaves() {
+            // Base preta profunda
+            bgCtx.fillStyle = '#050302';
+            bgCtx.fillRect(0, 0, bgWidth, bgHeight);
+
+            const ribbonCount = 7;
+            for (let r = 0; r < ribbonCount; r++) {
+                const progress = r / (ribbonCount - 1);
+                const baseY = bgHeight * (0.15 + progress * 0.72);
+                const amp1 = 65 + r * 14;
+                const amp2 = 35 + (ribbonCount - r) * 10;
+                const freq1 = 0.0022 + r * 0.00025;
+                const freq2 = 0.0045 - r * 0.0002;
+                const phase = waveTime * (0.45 + r * 0.08) + r * 1.15;
+
+                bgCtx.beginPath();
+                bgCtx.moveTo(0, bgHeight);
+
+                for (let x = 0; x <= bgWidth + 20; x += 18) {
+                    const y = baseY
+                        + Math.sin(x * freq1 + phase) * amp1
+                        + Math.cos(x * freq2 - phase * 0.7) * amp2;
+                    bgCtx.lineTo(x, y);
+                }
+
+                bgCtx.lineTo(bgWidth, bgHeight);
+                bgCtx.closePath();
+
+                // Gradiente 3D entre preto profundo e laranja-cobre escurecido
+                const grad = bgCtx.createLinearGradient(0, baseY - amp1 - 40, bgWidth * 0.85, baseY + amp1 + 140);
+                if (r % 2 === 0) {
+                    grad.addColorStop(0, 'rgba(18, 8, 4, 0.92)');
+                    grad.addColorStop(0.45, 'rgba(154, 52, 18, 0.34)');
+                    grad.addColorStop(0.75, 'rgba(249, 115, 22, 0.24)');
+                    grad.addColorStop(1, 'rgba(6, 3, 2, 0.96)');
+                } else {
+                    grad.addColorStop(0, 'rgba(6, 3, 2, 0.95)');
+                    grad.addColorStop(0.35, 'rgba(234, 88, 12, 0.26)');
+                    grad.addColorStop(0.7, 'rgba(124, 45, 18, 0.32)');
+                    grad.addColorStop(1, 'rgba(14, 7, 4, 0.94)');
+                }
+
+                bgCtx.fillStyle = grad;
+                bgCtx.fill();
+
+                // Borda especular sutil na crista de cada onda 3D
+                bgCtx.beginPath();
+                for (let x = 0; x <= bgWidth + 20; x += 18) {
+                    const y = baseY
+                        + Math.sin(x * freq1 + phase) * amp1
+                        + Math.cos(x * freq2 - phase * 0.7) * amp2;
+                    if (x === 0) bgCtx.moveTo(x, y);
+                    else bgCtx.lineTo(x, y);
+                }
+                bgCtx.strokeStyle = `rgba(251, 146, 60, ${0.08 + progress * 0.14})`;
+                bgCtx.lineWidth = 1.6;
+                bgCtx.stroke();
+            }
+
+            waveTime += 0.012;
+            requestAnimationFrame(draw3DWaves);
+        }
+
+        draw3DWaves();
+
+        // ==========================================
+        // 2. NAVEGAÇÃO ENTRE ETAPAS
+        // ==========================================
+        const tabButtons = document.querySelectorAll('.seg-btn');
+        const tabViews = document.querySelectorAll('.stage-view');
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                tabButtons.forEach(b => b.classList.remove('active'));
+                tabViews.forEach(v => v.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ==========================================
+        // 3. GRÁFICOS EXPERIMENTAIS (Chart.js)
+        // ==========================================
+        Chart.defaults.font.family = "'JetBrains Mono', monospace";
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#857870';
+
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0A0705',
+                    titleColor: '#FB923C',
+                    bodyColor: '#FAF7F5',
+                    borderColor: 'rgba(249, 115, 22, 0.4)',
+                    borderWidth: 1,
+                    padding: 10,
+                    cornerRadius: 6
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                    ticks: { color: '#C4B7AE' }
+                },
+                y: {
+                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                    ticks: { color: '#C4B7AE' }
+                }
+            }
+        };
+
+        new Chart(document.getElementById('grafico1'), {
+            type: 'line',
+            data: {
+                labels: ['3,96', '4,96', '5,91', '6,88', '7,92', '8,85', '9,78', '10,82', '11,71'],
+                datasets: [{
+                    label: 'Δh Médio (cm)',
+                    data: [33.1, 38.16, 39.33, 42.37, 44.83, 45.43, 47.0, 48.46, 49.0],
+                    borderColor: '#F97316',
+                    backgroundColor: 'rgba(249, 115, 22, 0.14)',
+                    fill: true,
+                    borderWidth: 2,
+                    tension: 0.25,
+                    pointRadius: 3.5,
+                    pointBackgroundColor: '#FDBA74'
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    x: { ...chartConfig.scales.x, title: { display: true, text: 'Razão M/m', color: '#C4B7AE' } },
+                    y: { ...chartConfig.scales.y, title: { display: true, text: 'Δh (cm)', color: '#C4B7AE' } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('grafico2'), {
+            type: 'line',
+            data: {
+                labels: ['-20°', '0°', '20°', '40°'],
+                datasets: [{
+                    label: 'Δh Médio (cm)',
+                    data: [45.0, 45.67, 46.67, 44.5],
+                    borderColor: '#FB923C',
+                    backgroundColor: 'rgba(251, 146, 60, 0.14)',
+                    fill: true,
+                    borderWidth: 2,
+                    tension: 0.25,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#F97316'
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    x: { ...chartConfig.scales.x, title: { display: true, text: 'Ângulo Inicial θ₀', color: '#C4B7AE' } },
+                    y: { ...chartConfig.scales.y, min: 40, max: 50, title: { display: true, text: 'Δh (cm)', color: '#C4B7AE' } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('grafico3'), {
+            type: 'line',
+            data: {
+                labels: ['10,0', '12,65', '20,0', '25,5'],
+                datasets: [{
+                    label: 'Δh Médio (cm)',
+                    data: [37.33, 36.5, 33.67, 33.0],
+                    borderColor: '#F59E0B',
+                    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                    fill: true,
+                    borderWidth: 2,
+                    tension: 0.2,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#FDBA74'
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    x: { ...chartConfig.scales.x, title: { display: true, text: 'Raio R (mm)', color: '#C4B7AE' } },
+                    y: { ...chartConfig.scales.y, min: 30, max: 40, title: { display: true, text: 'Δh (cm)', color: '#C4B7AE' } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('grafico4'), {
+            type: 'bar',
+            data: {
+                labels: ['Fio 1', 'Fio 2', 'Fio 3'],
+                datasets: [{
+                    label: 'Δh Médio (cm)',
+                    data: [38.67, 40.0, 38.0],
+                    backgroundColor: ['rgba(249, 115, 22, 0.55)', 'rgba(251, 146, 60, 0.65)', 'rgba(194, 65, 12, 0.6)'],
+                    borderColor: ['#F97316', '#FDBA74', '#EA580C'],
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    barThickness: 42
+                }]
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    x: { ...chartConfig.scales.x, title: { display: true, text: 'Material do Fio', color: '#C4B7AE' } },
+                    y: { ...chartConfig.scales.y, min: 34, max: 42, title: { display: true, text: 'Δh (cm)', color: '#C4B7AE' } }
+                }
+            }
+        });
+
+        // ==========================================
+        // 4. SIMULADOR FÍSICO INTERATIVO
+        // ==========================================
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const ctrlRatio = document.getElementById('ctrlRatio');
+        const ctrlAngle = document.getElementById('ctrlAngle');
+        const ctrlRadius = document.getElementById('ctrlRadius');
+
+        const valRatio = document.getElementById('valRatio');
+        const valAngle = document.getElementById('valAngle');
+        const valRadius = document.getElementById('valRadius');
+
+        const telDrop = document.getElementById('telDrop');
+        const telTurns = document.getElementById('telTurns');
+        const telStatus = document.getElementById('telStatus');
+
+        let animId = null;
+        let running = false;
+        let progress = 0;
+
+        function computeModel() {
+            const ratio = parseFloat(ctrlRatio.value);
+            const angle = parseFloat(ctrlAngle.value);
+            const radius = parseFloat(ctrlRadius.value);
+            const mu = 0.14626;
+
+            valRatio.textContent = ratio.toFixed(1).replace('.', ',') + '×';
+            valAngle.textContent = angle + '°';
+            valRadius.textContent = radius.toFixed(1).replace('.', ',') + ' mm';
+
+            const fails = angle <= -35;
+            const betaReq = Math.log(ratio) / mu;
+            const turnsReq = betaReq / (2 * Math.PI);
+            const dropCm = Math.min(62, Math.max(28, 29 + ratio * 1.9 - (radius - 5.6) * 0.35 - angle * 0.02));
+
+            if (fails) {
+                telDrop.textContent = '> 65,0 cm';
+                telTurns.textContent = '0,40 voltas';
+                telStatus.textContent = 'QUEDA LIVRE • ENROLAMENTO INSUFICIENTE';
+                telStatus.className = 'badge-state state-failed';
+            } else {
+                telDrop.textContent = dropCm.toFixed(1).replace('.', ',') + ' cm';
+                telTurns.textContent = turnsReq.toFixed(2).replace('.', ',') + ' voltas';
+                telStatus.textContent = 'QUEDA EVITADA • TRAVAMENTO SÚBITO';
+                telStatus.className = 'badge-state state-locked';
+            }
+
+            return { ratio, angle, radius, fails, turnsReq, dropCm };
+        }
+
+        function renderCanvas() {
+            const { ratio, angle, radius, fails, turnsReq, dropCm } = computeModel();
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let x = 40; x < w; x += 40) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 40; y < h; y += 40) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            const pivotX = 300;
+            const pivotY = 118;
+            const rodR = 9 + (radius - 5.6) * 0.6;
+
+            ctx.strokeStyle = 'rgba(196, 183, 174, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pivotX, 0);
+            ctx.lineTo(pivotX, pivotY);
+            ctx.stroke();
+
+            // Massa Pesada M
+            const maxDropPx = fails ? 210 : (dropCm / 65) * 165;
+            const currentDrop = maxDropPx * progress;
+            const heavyX = pivotX - rodR;
+            const heavyY = 172 + currentDrop;
+
+            ctx.strokeStyle = '#C4B7AE';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(heavyX, pivotY);
+            ctx.lineTo(heavyX, heavyY);
+            ctx.stroke();
+
+            const blockW = 34 + ratio * 1.3;
+            const blockH = 32 + ratio * 1.0;
+            ctx.fillStyle = fails && progress > 0.7 ? 'rgba(239, 68, 68, 0.22)' : '#140D0A';
+            ctx.strokeStyle = fails && progress > 0.7 ? '#EF4444' : '#F97316';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(heavyX - blockW / 2, heavyY, blockW, blockH, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FAF7F5';
+            ctx.font = '600 11px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText('M', heavyX, heavyY + blockH / 2 + 4);
+
+            // Massa Leve m e Espiral
+            const theta0Rad = (angle * Math.PI) / 180;
+            const totalSweep = fails ? 1.8 : Math.min(turnsReq * 2 * Math.PI, 14);
+            const currentTheta = theta0Rad - progress * totalSweep;
+            const initialArm = 155;
+            const currentArm = fails
+                ? initialArm - progress * 20
+                : Math.max(rodR + 14, initialArm * (1 - progress * 0.76));
+
+            if (progress > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(249, 115, 22, 0.38)';
+                ctx.lineWidth = 1.2;
+                const steps = 80;
+                for (let i = 0; i <= steps; i++) {
+                    const p = (progress * i) / steps;
+                    const th = theta0Rad - p * totalSweep;
+                    const arm = fails
+                        ? initialArm - p * 20
+                        : Math.max(rodR + 14, initialArm * (1 - p * 0.76));
+                    const sx = pivotX + Math.cos(th) * arm;
+                    const sy = pivotY - Math.sin(th) * arm;
+                    if (i === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+            }
+
+            const lightX = pivotX + Math.cos(currentTheta) * currentArm;
+            const lightY = pivotY - Math.sin(currentTheta) * currentArm;
+
+            ctx.strokeStyle = '#FDBA74';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(pivotX + rodR, pivotY);
+            ctx.lineTo(lightX, lightY);
+            ctx.stroke();
+
+            const wraps = fails ? 0 : Math.floor(progress * turnsReq);
+            if (wraps > 0) {
+                ctx.strokeStyle = '#FB923C';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, rodR + 2, 0, Math.min(Math.PI * 2, wraps * 1.4));
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#0A0705';
+            ctx.strokeStyle = '#EDE5DE';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pivotX, pivotY, rodR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#FB923C';
+            ctx.beginPath();
+            ctx.arc(lightX, lightY, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#050302';
+            ctx.font = '700 9.5px JetBrains Mono';
+            ctx.fillText('m', lightX, lightY + 3.2);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(40, 340);
+            ctx.lineTo(w - 40, 340);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function step() {
+            if (!running) return;
+            progress += 0.014;
+            if (progress >= 1) {
+                progress = 1;
+                running = false;
+            }
+            renderCanvas();
+            if (running) animId = requestAnimationFrame(step);
+        }
+
+        document.getElementById('btnStart').addEventListener('click', () => {
+            if (progress >= 1) progress = 0;
+            running = true;
+            cancelAnimationFrame(animId);
+            step();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            running = false;
+            cancelAnimationFrame(animId);
+            progress = 0;
+            renderCanvas();
+        });
+
+        [ctrlRatio, ctrlAngle, ctrlRadius].forEach(input => {
+            input.addEventListener('input', () => {
+                running = false;
+                cancelAnimationFrame(animId);
+                progress = 0;
+                renderCanvas();
+            });
+        });
+
+        renderCanvas();
+    </script>
+</body>
+</html>
+
